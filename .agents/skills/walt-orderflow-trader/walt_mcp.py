@@ -6,11 +6,12 @@ Uses `curl` for HTTP/2 transport (for reliable TLS/CDN compatibility) and stores
 locally under `.mcp-auth/` (gitignored, chmod 600). Zero pip installs required.
 
 Commands:
-  auth-start                         Register OAuth 2.1 client & print authorization URL
-  auth-finish <CALLBACK_URL_OR_CODE> Exchange auth code for access + refresh tokens
-  status                             Check token status (without printing secrets)
-  list-tools                         List all MCP tools exposed by Walt
-  call <TOOL_NAME> [JSON_ARGS]       Call a Walt MCP tool and print JSON result
+  [--profile NAME] auth-start                         Register OAuth 2.1 client & print authorization URL
+  [--profile NAME] auth-finish <CALLBACK_URL_OR_CODE> Exchange auth code for access + refresh tokens
+  [--profile NAME] status                             Check token status (without printing secrets)
+  [--profile NAME] list-tools                         List all MCP tools exposed by Walt
+  [--profile NAME] call <TOOL_NAME> [JSON_ARGS]       Call a Walt MCP tool and print JSON result
+  list-profiles                                       List all configured Walt profiles and status
 """
 
 import argparse
@@ -18,6 +19,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import secrets
 import subprocess
 import sys
@@ -30,6 +32,15 @@ MCP_URL = "https://wallettg.net/bot-relay/public-api/mcp"
 AUTH_META_URL = "https://wallettg.net/.well-known/oauth-authorization-server/bot-relay/public-api"
 REDIRECT_URI = "http://127.0.0.1:8765/callback"
 SCOPES = "perps.trade perps.readonly"
+
+ACTIVE_PROFILE = "default"
+
+
+def validate_profile(name: str) -> str:
+    clean = name.strip().lower()
+    if not clean or not re.fullmatch(r"[a-z0-9_-]{1,32}", clean):
+        raise ValueError(f"Invalid profile name '{name}'. Use lowercase letters, digits, '-' or '_'.")
+    return clean
 
 
 def repo_root() -> Path:
@@ -46,12 +57,14 @@ def auth_dir() -> Path:
     return d
 
 
-def pending_file() -> Path:
-    return auth_dir() / "walt_pending.json"
+def pending_file(profile: Optional[str] = None) -> Path:
+    p = validate_profile(profile or ACTIVE_PROFILE)
+    return auth_dir() / ("walt_pending.json" if p == "default" else f"walt_pending_{p}.json")
 
 
-def token_file() -> Path:
-    return auth_dir() / "walt_tokens.json"
+def token_file(profile: Optional[str] = None) -> Path:
+    p = validate_profile(profile or ACTIVE_PROFILE)
+    return auth_dir() / ("walt_tokens.json" if p == "default" else f"walt_tokens_{p}.json")
 
 
 def save_secret_json(path: Path, data: Dict[str, Any]) -> None:
@@ -399,13 +412,42 @@ def cmd_call(tool_name: str, args_json: str) -> Dict[str, Any]:
     return resp.get("result", resp)
 
 
+def cmd_list_profiles() -> Dict[str, Any]:
+    d = auth_dir()
+    now = int(time.time())
+    profiles: Dict[str, Dict[str, Any]] = {}
+    for p in sorted(d.glob("walt_tokens*.json")):
+        if p.name == "walt_tokens.json":
+            name = "default"
+        else:
+            name = p.name[len("walt_tokens_") : -len(".json")]
+        tok = json.loads(p.read_text(encoding="utf-8"))
+        profiles[name] = {
+            "authenticated": True,
+            "scope": tok.get("scope"),
+            "has_refresh_token": bool(tok.get("refresh_token")),
+            "expires_in_sec": max(0, int(tok.get("expires_at", 0)) - now),
+        }
+    for p in sorted(d.glob("walt_pending*.json")):
+        if p.name == "walt_pending.json":
+            name = "default"
+        else:
+            name = p.name[len("walt_pending_") : -len(".json")]
+        if name not in profiles:
+            profiles[name] = {"authenticated": False, "pending_auth": True}
+    return {"profiles": profiles, "count": len(profiles)}
+
+
 def main() -> int:
+    global ACTIVE_PROFILE
     parser = argparse.ArgumentParser(description="Walt MCP Streamable HTTP + OAuth 2.1 CLI")
+    parser.add_argument("--profile", default="default", help="Account profile name (default: 'default')")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("auth-start")
     p_fin = sub.add_parser("auth-finish")
     p_fin.add_argument("callback", help="Full callback URL or authorization code")
     sub.add_parser("status")
+    sub.add_parser("list-profiles")
     sub.add_parser("list-tools")
     p_call = sub.add_parser("call")
     p_call.add_argument("tool_name")
@@ -413,12 +455,16 @@ def main() -> int:
 
     args = parser.parse_args()
     try:
+        ACTIVE_PROFILE = validate_profile(args.profile)
         if args.command == "auth-start":
             out = cmd_auth_start()
         elif args.command == "auth-finish":
             out = cmd_auth_finish(args.callback)
         elif args.command == "status":
             out = cmd_status()
+            out["profile"] = ACTIVE_PROFILE
+        elif args.command == "list-profiles":
+            out = cmd_list_profiles()
         elif args.command == "list-tools":
             out = cmd_list_tools()
         elif args.command == "call":
