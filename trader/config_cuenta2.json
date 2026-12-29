@@ -1,0 +1,32 @@
+{
+  "profile": "cuenta2",
+  "account_currency": "USDT",
+  "cash_buffer_pct": 20,
+  "max_loss_per_trade_usd": 1.15,
+  "max_daily_loss_usd": 2.35,
+  "max_trades_per_day": 3,
+  "max_leverage": 5,
+  "min_reward_risk": 1.8,
+  "min_order_usd": 1.0,
+  "max_margin_pct_of_balance": 40,
+  "require_stop": true,
+  "min_liq_safety_ratio": 2.5,
+  "max_fee_drag_r": 0.22,
+  "default_taker_fee_pct": 0.0009,
+  "macro_blackout_minutes_before": 15,
+  "macro_wait_minutes_after": 15,
+  "watchlist": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "XRP",
+    "DOGE",
+    "BNB",
+    "SUI",
+    "AVAX",
+    "LINK",
+    "ADA",
+    "NEAR",
+    "WLD"
+  ]
+}
