@@ -139,16 +139,51 @@ python3 .agents/skills/walt-orderflow-trader/orderflow.py riskcheck \
 
 1. **Opciones de Apalancamiento:** Nunca elegir apalancamiento en silencio. Mostrar al usuario 2 o 3 opciones (ej. `2x`, `3x`, `5x`) con tabla comparativa: Margen, Nocional real (`margin / (1/lev + fee_pct)`), Precio de Liquidación, Ratio de Seguridad a Liquidación (`>= 2.0x`), Pérdida Neta en SL y Ganancia Neta en TP (en USDT).
 2. **`autoClose` obligatorio:** Redondear SL y TP al `tick_size` exacto del contrato en Walt y validar que SL esté muy por delante de `liquidation_price`.
-3. **Vista previa y confirmación:** Ejecutar `perps_prepare_*`, mostrar el resumen completo al usuario y esperar su confirmación explícita (`"sí"`). Solo entonces llamar a `perps_execute_operation`.
+3. **Vista previa y confirmación:** Ejecutar `perps_prepare_*`, mostrar el resumen completo al usuario y esperar su confirmación explícita (`"sí"`). Solo entonces llamar a `perps_execute_operation` **incluyendo siempre `summary` copiado sin cambios desde `perps_prepare_*`** (campo que Walt está volviendo obligatorio).
 
 ---
 
-## 9. Post-Mortem y Aprendizaje Continuo
+## 9. Disciplina Avanzada (Integrada de Referentes Open-Source)
+
+1. **Score Compuesto de Convicción (0–100):** *(inspirado en `ai-trading-claude`)*
+   - Estructura AMT & aceptación real `15m`: **25 pts**
+   - Matriz `Precio × OI Nativo × CVD`: **25 pts**
+   - Micro-Footprint & Order Book L2 (incluye `spread_bps`): **20 pts**
+   - Time Machine (`EV neto` & `SL/TP ratio`): **20 pts**
+   - Alineación `BTC` + régimen macro/volatilidad: **10 pts**
+   - **Umbrales:** `>= 75` = Setup A+ (proponer) · `60–74` = Watchlist · `< 60` = Descartar.
+
+2. **Contra-Tesis Obligatoria (Bull vs. Bear):** *(inspirado en `TradingAgents`)*
+   - Antes de proponer cualquier setup, redactar 1–2 líneas con el **riesgo principal en contra** y la **señal temprana de invalidación** (*qué invalidaría la tesis antes de tocar el SL*).
+
+3. **Circuit Breaker & Cooldowns:** *(inspirado en `claude-trading-skills` + `CloddsBot`)*
+   - **2 Stop-Loss consecutivos:** pausa obligatoria de **4 horas** (anti-*revenge trading*).
+   - **Cooldown por símbolo:** no re-entrar al mismo par dentro de las **2 horas** posteriores a un SL.
+   - **Kill Switch diario:** si pérdida acumulada `>= max_daily_loss_usd` (\$1.65), **0 trades nuevos** hasta el siguiente día UTC.
+
+4. **Régimen de Volatilidad & Liquidez L2:** *(inspirado en `CloddsBot` + `everything-claude-trading`)*
+   - `orderflow.py analyze` clasifica `ATR(14)` 15m vs mediana 24h (`LOW` / `NORMAL` / `HIGH` / `EXTREME`).
+   - **`EXTREME` (`>= 2.2x` mediana):** máximo **`2x` de apalancamiento** o **ESPERAR** (evitar barridos de stop).
+   - **`spread_bps > 10`:** advertencia de libro delgado; evitar órdenes `market` con slippage elevado.
+
+5. **Exit Manager (Timeout de Posición):** *(inspirado en `claude-trading-skills`)*
+   - En Walt el funding es **horario**. Si una posición abierta lleva **> 12 horas** (`48` velas `15m`) estancada sin avanzar al menos `+0.5R`, evaluar cierre o ajuste manual.
+
+---
+
+## 10. Post-Mortem y Aprendizaje Continuo
 
 Al cerrarse una posición (por TP, SL o cierre manual):
 1. Consultar `perps_trade_results` y `perps_list_orders` para obtener precios exactos de ejecución, fees y funding reales.
-2. Registrar el cierre completo en `trader/journal.md`.
-3. Identificar qué funcionó bien o qué falló y actualizar esta sección de **Lecciones Aprendidas** en `SKILL.md`.
+2. Registrar el cierre completo en `trader/journal.md` clasificando el resultado (*Signal Postmortem*):
+   - `TRUE_POSITIVE` (tesis y ejecución correctas)
+   - `FALSE_POSITIVE` (señal fallida pese a cumplir filtros)
+   - `REGIME_MISMATCH` (cambio de régimen BTC/macro/volatilidad)
+   - `FEE_DRAG` (la fricción erosionó la ventaja)
+   - `EXECUTION_SLIPPAGE` (slippage o spread anormal)
+3. Actualizar esta sección de **Lecciones Aprendidas** en `SKILL.md`.
 
 ### Lecciones Aprendidas (Registro Vivo)
+- *(2026-12-29)* **Walt API (`perps_execute_operation`):** Pasar SIEMPRE el campo `summary` exactamente igual al devuelto por `perps_prepare_*`; Walt emitió `summary_will_be_required` indicando que pronto rechazará ejecuciones sin ese campo.
 - *(Las 4 reglas duras de la Sección 6 provienen de operaciones reales previas; las nuevas lecciones de futuras operaciones se agregarán aquí con fecha y contexto.)*
+

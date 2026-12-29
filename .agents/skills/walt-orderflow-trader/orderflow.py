@@ -686,6 +686,18 @@ def cmd_analyze(args: argparse.Namespace) -> Dict[str, Any]:
 
     atr_15m = compute_atr(c_15m, 14)
     atr_1h = compute_atr(c_1h, 14)
+    # Volatility regime (inspired by CloddsBot RiskEngine): compare current 15m ATR to 24h median candle range
+    ranges_24h = [c["high"] - c["low"] for c in c_15m[-96:] if c["high"] >= c["low"]]
+    med_range_15m = statistics.median(ranges_24h) if ranges_24h else (atr_15m or 0.0)
+    atr_ratio = (atr_15m / med_range_15m) if (atr_15m and med_range_15m > 0) else 1.0
+    if atr_ratio >= 2.2:
+        vol_regime = "EXTREME"
+    elif atr_ratio >= 1.4:
+        vol_regime = "HIGH"
+    elif atr_ratio <= 0.6:
+        vol_regime = "LOW"
+    else:
+        vol_regime = "NORMAL"
     vp_24h = compute_volume_profile(c_15m[-96:], bins=40)
 
     oi_series = raw["oi_series"]
@@ -723,6 +735,8 @@ def cmd_analyze(args: argparse.Namespace) -> Dict[str, Any]:
         "amt_15m_closed_state": vp_24h.get("amt_state"),
         "q1_funding_overheated": bool(q_1h == "Q1" and funding_rate_8h_pct >= 0.04),
         "q2_short_covering_warning": bool(q_1h == "Q2" or q_4h == "Q2"),
+        "extreme_volatility_warning": vol_regime == "EXTREME",
+        "spread_gt_10bps_warning": orderbook["spread_bps"] > 10.0,
     }
 
     return {
@@ -741,6 +755,8 @@ def cmd_analyze(args: argparse.Namespace) -> Dict[str, Any]:
             "atr_15m_pct": round((atr_15m / last_price) * 100.0, 4) if atr_15m else None,
             "atr_1h": round(atr_1h, 8) if atr_1h else None,
             "atr_1h_pct": round((atr_1h / last_price) * 100.0, 4) if atr_1h else None,
+            "atr_ratio_vs_24h_median": round(atr_ratio, 2),
+            "regime": vol_regime,
         },
         "volume_profile_24h": vp_24h,
         "oi_cvd_matrix": {
