@@ -184,6 +184,7 @@ Al cerrarse una posición (por TP, SL o cierre manual):
 3. Actualizar esta sección de **Lecciones Aprendidas** en `SKILL.md`.
 
 ### Lecciones Aprendidas (Registro Vivo)
+- *(2026-12-30)* **No vender el fondo / Preferir retest de `VAL`/`VAH`:** En `BTC-USDC SHORT #1` (`47,823.1 -> SL 48,305.1`, neto `-0.1017 USDT` / `-1.00R`, `REGIME_MISMATCH`), aunque había `BELOW_VAL_ACCEPTANCE` y `Q3/Q3`, el precio ya estaba pegado al mínimo 24h (`47,712`). En `35` min giró a `BID_HEAVY` + `Q2/Q2` short covering y reclamó `VAL`. **Mejora:** exigir que la ruptura tenga espacio o esperar un **retest fallido en `VAL`/`VAH`** antes de entrar. Además, los Shorts en Walt **cobran** funding positivo (`+0.000626 USDT` en 6h).
 - *(2026-12-29)* **Walt API (`perps_execute_operation`):** Pasar SIEMPRE el campo `summary` exactamente igual al devuelto por `perps_prepare_*`; Walt emitió `summary_will_be_required` indicando que pronto rechazará ejecuciones sin ese campo.
 - *(Las 4 reglas duras de la Sección 6 provienen de operaciones reales previas; las nuevas lecciones de futuras operaciones se agregarán aquí con fecha y contexto.)*
 
