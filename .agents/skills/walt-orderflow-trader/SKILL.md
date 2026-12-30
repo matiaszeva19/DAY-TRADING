@@ -95,16 +95,26 @@ En Walt las entradas son `market` (fee taker `~0.09%` por lado = `0.18%` ida y v
 
 ---
 
-## 6. Los 4 Filtros Duros Obligatorios (Aprendidos en Operaciones Reales)
+## 6. Dos Tipos de Setup y los 4 Filtros Duros Obligatorios
 
-Un setup se **DESCARTA AUTOMÁTICAMENTE** si incumple cualquiera de estos 4 filtros:
+### 6.1 Dos Setups Permitidos (A favor de tendencia o en rango)
+- **Setup Tipo A — Ruptura + Retest (`Imbalance`):**
+  - Vela `15m` cerrada `> 0.25%` fuera de `VAH` (`LONG`) o `VAL` (`SHORT`) con `Q1` / `Q3` (OI nativo ↑).
+  - **Prohibido vender el fondo o comprar el techo:** evitar entrar pegado al mínimo/máximo 24h; exigir espacio libre o un **retest fallido** en `VAL`/`VAH`.
+- **Setup Tipo B — Reversión en Extremo de Valor (`Balance` / Rango):**
+  - Precio en el **20% superior del rango (`VAH`)** → buscar `SHORT` con **`SELL_ABSORPTION`**, divergencia CVD bajista o `Q2` agotándose contra *Ask Layering* / muro pasivo; objetivo hacia **`POC` / `VAL`**.
+  - Precio en el **20% inferior del rango (`VAL`)** → buscar `LONG` con **`BUY_ABSORPTION`**, divergencia CVD alcista o `Q4` (*OI flush*) reclamando `VAL` en vela `15m` cerrada; objetivo hacia **`POC` / `VAH`**.
+  - *SL:* siempre **detrás** de la liquidez/absorción defendida (respetando `fee_drag_R <= 0.25` y `R:R neto >= 1.5`).
+
+### 6.2 Los 4 Filtros Duros Obligatorios (Aprendidos en Operaciones Reales)
+Un setup (Tipo A o Tipo B) se **DESCARTA AUTOMÁTICAMENTE** si incumple cualquiera de estos 4 filtros:
 
 1. **Filtro Anti-Trampa de Layering tras Extensión 24h:**
    - **Nunca entrar Short** justo encima de un *Bid Layering* fuerte tras una caída `> 5%` en 24h.
    - **Nunca entrar Long** justo debajo de un *Ask Layering* fuerte tras una subida `> 5%` en 24h.
 2. **Filtro de Aceptación Real 15m (Anti-Failed Auction):**
-   - Exigir **aceptación real en vela `15m` cerrada** con cierre `> 0.25%` fuera de `VAL` (para breakdown) o `VAH` (para breakout).
-   - **Nunca entrar por mechas ni toques marginales.**
+   - **Para Tipo A:** exigir cierre `15m` `> 0.25%` fuera de `VAL`/`VAH`.
+   - **Para Tipo B:** exigir vela `15m` cerrada confirmando rechazo/absorción en el extremo (`VAL`/`VAH`). **Nunca entrar por mechas en formación.**
 3. **Filtro de Alineación con `BTC`:**
    - Antes de operar cualquier altcoin, analizar `BTC`.
    - **No abrir Short en una altcoin** si `BTC` está `BID_HEAVY` o rebotando en soporte/`VAL`.
