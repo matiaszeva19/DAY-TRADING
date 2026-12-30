@@ -26,4 +26,4 @@
 
 | ID | Fecha/Hora UTC (Apertura / Cierre) | Par | Side | Lev | Margen (USDT) | Nocional (USDT) | Entry | SL | TP | Score | Tesis Orderflow / Contra-Tesis | Estado | Bruto (USDT) | Fees (USDT) | Neto (USDT) | R Neto | Post-Mortem / Lección |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| — | — | — | — | — | — | — | — | — | — | — | *Esperando el primer setup A+ (Score >= 75/100) para abrir el Trade #1 simulado* | — | — | — | — | — | — |
+| #1 | 2026-12-30 11:01 UTC / — | ETH-USDC | LONG | 3x | 33.00 | 98.73 | 1,582.21 | 1,562.00 | 1,625.00 | 82/100 | **A+ Tipo A:** ABOVE_VAH_ACCEPTANCE (+1.07%), Q1/Q1 (OI 4h +2.68%), CVD ↑ 1h/4h/24h, BTC BID_HEAVY, TM EV +0.146R (PASS). *Contra-tesis:* pegado a high_24h (1,583.98) y \$611k ask layering. Inv.: cierre 15m < 1,562.5. | ABIERTA | — | 0.0889 (entry) | — | — | Paper Trade #1 abierto autónomamente (1R neto = \$1.44, TP neto = +\$2.49 / +1.73R). |
