@@ -11,7 +11,7 @@
 - **Capital virtual inicial:** `100.00 USDT` *(permite medir `%` y `R` de forma limpia sin distorsión por redondeo)*
 - **Riesgo máx. por trade virtual:** `2.0%` (`2.00 USDT` si hay stop) — apalancamiento simulado `3x` (aislado, `autoClose` obligatorio)
 - **Fee taker simulado:** `0.09%` por lado (`0.18%` ida y vuelta) sobre el nocional real (`margin / (1/lev + fee_pct)`)
-- **Reglas duras:** Idénticas a `SKILL.md` (`Score >= 75/100`, 4 filtros duros, `EV neto > 0.05R`, `SL/TP <= 2.5x`, `R:R neto >= 1.5`, Cooldown 2h por par, Pausa 4h tras 2 SLs seguidos).
+- **Reglas duras:** `Score >= 60/100` (hasta **2 trades simultáneos** abiertos para acelerar la muestra de 30 trades), 4 filtros duros calibrados (`BTC` estructural `15m`), `EV neto > 0.05R`, `SL/TP <= 2.5x`, `fee_drag_R <= 0.25R`, `R:R neto >= 1.5`, Cooldown 2h por par, Pausa 4h tras 2 SLs seguidos.
 
 ## KPIs Acumulados
 - **Trades cerrados:** 1 / 30 (objetivo de validación)

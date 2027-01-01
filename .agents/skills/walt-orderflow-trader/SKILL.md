@@ -115,12 +115,14 @@ Un setup (Tipo A o Tipo B) se **DESCARTA AUTOMÁTICAMENTE** si incumple cualquie
 2. **Filtro de Aceptación Real 15m (Anti-Failed Auction):**
    - **Para Tipo A:** exigir cierre `15m` `> 0.25%` fuera de `VAL`/`VAH`.
    - **Para Tipo B:** exigir vela `15m` cerrada confirmando rechazo/absorción en el extremo (`VAL`/`VAH`). **Nunca entrar por mechas en formación.**
-3. **Filtro de Alineación con `BTC`:**
+3. **Filtro de Alineación con `BTC` (estructural `15m`, anti-ruido L2):**
    - Antes de operar cualquier altcoin, analizar `BTC`.
-   - **No abrir Short en una altcoin** si `BTC` está `BID_HEAVY` o rebotando en soporte/`VAL`.
-   - **No abrir Long en una altcoin** si `BTC` está `ASK_HEAVY` o perdiendo soporte/`VAH`.
+   - **No abrir Short en una altcoin** si `BTC` está en ruptura alcista estructural (`ABOVE_VAH_ACCEPTANCE` en vela `15m` cerrada + `Q1`) o `BID_HEAVY` sostenido con absorción compradora en soporte/`VAL`.
+   - **No abrir Long en una altcoin** si `BTC` está en ruptura bajista estructural (`BELOW_VAL_ACCEPTANCE` en vela `15m` cerrada + `Q3`) o `ASK_HEAVY` sostenido perdiendo soporte/`VAH`.
+   - *Un muro pasivo aislado de 1 segundo en L2 NO invalida por sí solo un setup si la estructura `15m` y el cuadrante OI no contradicen la dirección (documentar igual en Contra-Tesis).*
 4. **Filtro de Time Machine (Monte Carlo):**
    - Descartar todo setup con `EV neto <= 0.05R` o donde `stop_first > 2.5 * target_first`.
+   - **Calibración exacta de `TP`:** calcular siempre el `R:R neto` con la fórmula estricta de `riskcheck` (`net_profit / net_loss`) para no perder setups en `cuenta2` por décimas (`1.79` vs `1.80`).
 
 ---
 
@@ -161,7 +163,7 @@ python3 .agents/skills/walt-orderflow-trader/orderflow.py riskcheck \
    - Micro-Footprint & Order Book L2 (incluye `spread_bps`): **20 pts**
    - Time Machine (`EV neto` & `SL/TP ratio`): **20 pts**
    - Alineación `BTC` + régimen macro/volatilidad: **10 pts**
-   - **Umbrales:** `>= 75` = Setup A+ (proponer) · `60–74` = Watchlist · `< 60` = Descartar.
+   - **Umbrales (calibrados 2027-01-01):** `>= 75` = Setup **A+** (proponer en real) · **`65–74` = Setup B+** (mostrar con opciones `2x/3x/5x` y Contra-Tesis para decisión explícita del usuario) · **`>= 60` = Paper Trading autónomo** (hasta 2 abiertos simultáneos) · `< 60` = Descartar.
 
 2. **Contra-Tesis Obligatoria (Bull vs. Bear):** *(inspirado en `TradingAgents`)*
    - Antes de proponer cualquier setup, redactar 1–2 líneas con el **riesgo principal en contra** y la **señal temprana de invalidación** (*qué invalidaría la tesis antes de tocar el SL*).
@@ -194,6 +196,7 @@ Al cerrarse una posición (por TP, SL o cierre manual):
 3. Actualizar esta sección de **Lecciones Aprendidas** en `SKILL.md`.
 
 ### Lecciones Aprendidas (Registro Vivo)
+- *(2027-01-01)* **Calibración anti-ruido L2 y muestra Paper Trading:** Muros L2 instantáneos de 1 segundo en `BTC` bloquearon falsamente setups con `EV` positivo (`NEAR LONG +0.51R`, `ETH LONG +0.25R`, `MU SHORT +0.55R`). Se ajustó el Filtro #3 a alineación **estructural `15m`** (aceptación `VAH`/`VAL` + cuadrante OI), se bajó el umbral de **Paper Trading** a **`Score >= 60`** (hasta 2 abiertos simultáneos), se habilitó mostrar setups **`B+` (`>= 65`)** con opciones `2x/3x/5x` para decisión del usuario, y se exige calibrar el `TP` con la fórmula exacta de `riskcheck` (`net_profit / net_loss`) para no perder trades en `cuenta2` por `1.79` vs `1.80`.
 - *(2026-12-30)* **No vender el fondo / Preferir retest de `VAL`/`VAH`:** En `BTC-USDC SHORT #1` (`47,823.1 -> SL 48,305.1`, neto `-0.1017 USDT` / `-1.00R`, `REGIME_MISMATCH`), aunque había `BELOW_VAL_ACCEPTANCE` y `Q3/Q3`, el precio ya estaba pegado al mínimo 24h (`47,712`). En `35` min giró a `BID_HEAVY` + `Q2/Q2` short covering y reclamó `VAL`. **Mejora:** exigir que la ruptura tenga espacio o esperar un **retest fallido en `VAL`/`VAH`** antes de entrar. Además, los Shorts en Walt **cobran** funding positivo (`+0.000626 USDT` en 6h).
 - *(2026-12-29)* **Walt API (`perps_execute_operation`):** Pasar SIEMPRE el campo `summary` exactamente igual al devuelto por `perps_prepare_*`; Walt emitió `summary_will_be_required` indicando que pronto rechazará ejecuciones sin ese campo.
 - *(Las 4 reglas duras de la Sección 6 provienen de operaciones reales previas; las nuevas lecciones de futuras operaciones se agregarán aquí con fecha y contexto.)*
